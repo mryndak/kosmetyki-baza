@@ -126,7 +126,7 @@ def czysty_sklad(s):
     s = re.sub(r"^(#\d+|\d{5,7} \w{1,3} -)\s*", "", s).replace(" • ", ", ").replace(" [] ", ", ")
     if s.count(",") < 3 and s.count(". ") > 3:  # np. składniki rozdzielone kropkami
         s = s.replace(". ", ", ")
-    return "" if re.search(r"(?i)(krem|skóry|skórę)", s) else s.strip()
+    return "" if re.search(r"(?i)\b(krem|skóry|skórę)\b", s) else s.strip()
 
 
 def dodaj_douglas_przegladarka(b):

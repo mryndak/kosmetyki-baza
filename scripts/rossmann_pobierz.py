@@ -76,8 +76,7 @@ def parsuj(strona, url):
         for s in (stan.get("productDetails", {}).get("data") or [])
         if s.get("type") == "CharacterComponents"
     )
-    opis = "
-".join(
+    opis = "\n".join(
         tekst(s.get("html") or "")
         for s in (stan.get("productDetails", {}).get("data") or [])
         if s.get("type") == "Text"
