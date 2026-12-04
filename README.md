@@ -6,6 +6,7 @@ Baza składów kosmetyków (INCI) z kodami EAN – projekt na potrzeby pracy lic
 ```
 scripts/obf_kosmetyki.py    zrzut Open Beauty Facts -> CSV
 scripts/rossmann_pobierz.py pielęgnacja z Rossmann.pl -> data/sklepy/rossmann.jsonl
+scripts/douglas_*.js, douglas_z_sesji.py   odczyt kart Douglas w przeglądarce
 scripts/zbuduj_baze.py      łączy wszystko w data/baza/ (SQLite + CSV)
 data/obf/                   zrzut OBF z 2026-12-04 (.csv.gz) i produkty z Polski (CSV)
 data/douglas/               ręcznie zebrane dane z Douglas.pl
