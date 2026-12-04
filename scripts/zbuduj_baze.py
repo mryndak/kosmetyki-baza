@@ -15,7 +15,7 @@ import pathlib
 import re
 import sqlite3
 
-from obf_kosmetyki import normalize, split_ingredients
+from obf_kosmetyki import ean_valid, normalize, split_ingredients
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -109,7 +109,43 @@ def dodaj_rossmann(b):
                  r["dostepnosc"], r["link"], r["data_pobrania"])
 
 
-def dodaj_douglas(b):
+def cena(tekst):
+    """'Cena regularna115,00 zł
+92,00 zł' -> ostatnia kwota."""
+    kwoty = re.findall(r"(\d[\d  ]*,\d\d)\s*zł(?!\s*/)", tekst or "")
+    return float(re.sub(r"\s", "", kwoty[-1]).replace(",", ".")) if kwoty else None
+
+
+def dodaj_douglas_przegladarka(b):
+    """Karty odczytane w przeglądarce (docs/pozyskiwanie.md). Zwraca numery produktów."""
+    plik = DATA / "sklepy" / "douglas_przegladarka.jsonl"
+    numery = set()
+    with open(DATA / "douglas" / "produkty_douglas.csv", encoding="utf-8-sig", newline="") as csvf:
+        reczne = {r["Link do produktu"].rstrip("/").split("/")[-1]: r["Skład INCI (pełny)"]
+                  for r in csv.DictReader(csvf, delimiter=";")}
+    if not plik.exists():
+        return numery
+    for linia in plik.read_text("utf-8").splitlines():
+        if not linia.strip():
+            continue
+        r = json.loads(linia)
+        if not r.get("naglowek"):  # karta się nie wczytała
+            continue
+        r["sklad"] = r["sklad"] or reczne.get(r["id"], "")
+        ean = r.get("ean") or ""
+        kategoria = r.get("kategoria") or ""
+        marka = r["naglowek"].removesuffix(kategoria.upper()).strip()
+        pid = b.produkt([ean] if ean_valid(ean) else [], marka=marka, nazwa=(r.get("nazwa") or "").strip(),
+                        kategoria=kategoria, pojemnosc=r.get("poj") or "", sklad_inci=r["sklad"],
+                        zrodlo_skladu="douglas" if r["sklad"] else "")
+        b.sklad(pid, r["sklad"].replace(" • ", ", "))
+        b.oferta(pid, "douglas", "sklep", r["id"], cena(r.get("cena")), cena(r.get("regularna")),
+                 link=f"https://www.douglas.pl/pl/p/{r['id']}", data=r.get("data_pobrania", ""))
+        numery.add(r["id"])
+    return numery
+
+
+def dodaj_douglas(b, pomin):
     """Ręczne dane: karty ze składem (produkty_douglas) i reszta listy bez składu (katalog_douglas)."""
     def czytaj(nazwa):
         with open(DATA / "douglas" / nazwa, encoding="utf-8-sig", newline="") as f:
@@ -122,6 +158,8 @@ def dodaj_douglas(b):
             return None
 
     for r in czytaj("produkty_douglas.csv"):
+        if r["Link do produktu"].rstrip("/").split("/")[-1] in pomin:
+            continue
         sklad = r["Skład INCI (pełny)"]
         pid = b.produkt([], marka=r["Marka"], nazwa=r["Produkt"], kategoria=r["Kategoria"],
                         pojemnosc=r["Pojemność"], sklad_inci=sklad, zrodlo_skladu="douglas")
@@ -129,7 +167,7 @@ def dodaj_douglas(b):
         b.oferta(pid, "douglas", "sklep", r["Nr art. Douglas"], liczba(r["Cena w dniu pobrania (PLN)"]),
                  liczba(r["Cena regularna (PLN)"]), link=r["Link do produktu"], data=r["Data pobrania"])
     for r in czytaj("katalog_douglas.csv"):
-        if r["Skład INCI"].startswith("pobrany"):
+        if r["Skład INCI"].startswith("pobrany") or r["Produkt (nazwa ze strony)"].upper() in b.nazwy_douglas:
             continue
         pid = b.produkt([], marka=r["Marka"], nazwa=r["Produkt (nazwa ze strony)"],
                         kategoria=r["Kategoria wg Douglas"], pojemnosc=r["Pojemność"],
@@ -139,6 +177,7 @@ def dodaj_douglas(b):
 
 
 def dodaj_obf(b):
+    """OBF na końcu: dopina ID i brakujące składy po EAN."""
     pliki = sorted((DATA / "obf").glob("openbeautyfacts_*.csv.gz"))
     if not pliki:
         raise SystemExit("Brak zrzutu OBF w data/obf/ (zob. README).")
@@ -198,7 +237,10 @@ def main():
     sciezka.unlink(missing_ok=True)
     b = Baza(sciezka)
     dodaj_rossmann(b)
-    dodaj_douglas(b)
+    numery = dodaj_douglas_przegladarka(b)
+    b.nazwy_douglas = {n.upper() for (n,) in b.db.execute(
+        "SELECT p.nazwa FROM produkt p JOIN oferta o ON o.produkt_id=p.id WHERE o.siec='douglas'")}
+    dodaj_douglas(b, numery)
     dodaj_obf(b)
     widok_i_csv(b)
     b.db.commit()

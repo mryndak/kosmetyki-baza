@@ -10,6 +10,7 @@ scripts/zbuduj_baze.py      łączy wszystko w data/baza/ (SQLite + CSV)
 data/obf/                   zrzut OBF z 2026-12-04 (.csv.gz) i produkty z Polski (CSV)
 data/douglas/               ręcznie zebrane dane z Douglas.pl
 data/sklepy/, data/baza/    dane ze sklepów i połączona baza - tylko lokalnie, poza gitem
+docs/pozyskiwanie.md        jak pobrać dane ponownie (OBF, Rossmann, Douglas)
 docs/metodologia.md         źródła, zasady, ograniczenia, lista zadań
 ```
 
