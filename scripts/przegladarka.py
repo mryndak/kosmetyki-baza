@@ -86,6 +86,20 @@ def warunki(q):
     elif siec in SIECI and stan == "":
         where.append("EXISTS (SELECT 1 FROM oferta o WHERE o.produkt_id=p.id AND o.siec=?)")
         par.append(siec)
+    ceny = []
+    for klucz, op in (("cena_od", ">="), ("cena_do", "<=")):
+        surowa = (q.get(klucz) or [""])[0].strip().replace(",", ".")
+        if surowa:
+            ceny.append((op, float(surowa)))  # ValueError -> 400 w do_GET
+    if ceny:
+        # cena dotyczy wybranej sieci, a bez wyboru sieci - dowolnej z sieci
+        filtr_sieci = "AND o.siec=?" if siec in SIECI else ""
+        for op, wartosc in ceny:
+            # każdy warunek (od/do) osobno: oferta z ceną w zakresie
+            where.append(f"EXISTS (SELECT 1 FROM oferta o WHERE o.produkt_id=p.id {filtr_sieci} AND o.cena {op} ?)")
+            if filtr_sieci:
+                par.append(siec)
+            par.append(wartosc)
     if (q.get("zdjecie") or [""])[0] == "1":
         where.append("COALESCE(p.zdjecie,'') <> ''")
     if (q.get("bez_skladu") or [""])[0] == "1":
@@ -266,6 +280,8 @@ STRONA = r"""<!DOCTYPE html>
     <option value="">dowolny</option><option>TAK</option><option>wg OBF</option><option>brak danych</option></select></label>
   <label><span>&nbsp;</span><span><input type="checkbox" id="zdjecie"> ze zdjęciem</span></label>
   <label><span>&nbsp;</span><span><input type="checkbox" id="bez_skladu"> bez składu</span></label>
+  <label>Cena od (zł)<input type="number" min="0" step="0.01" id="cena_od" style="width:100px"></label>
+  <label>Cena do (zł)<input type="number" min="0" step="0.01" id="cena_do" style="width:100px"></label>
   <label>Na stronie<select id="na_stronie"><option>25</option><option selected>50</option><option>100</option><option>250</option></select></label>
   <button class="glowny" id="czysc">Wyczyść filtry</button>
   <button id="csv">Pobierz CSV</button>
@@ -298,7 +314,8 @@ function stanSpan(st){const k = stany[st] || "brak"; const cls = k==="TAK"?"TAK"
 
 function parametry(){
   const p = new URLSearchParams();
-  const pola = {q:"q", skladnik:"skladnik", kategoria:"kategoria", siec:"siec", stan:"stan_oferty"};
+  const pola = {q:"q", skladnik:"skladnik", kategoria:"kategoria", siec:"siec", stan:"stan_oferty",
+                cena_od:"cena_od", cena_do:"cena_do"};
   for (const [k, id] of Object.entries(pola)) { const v = $(id).value.trim(); if (v) p.set(k, v); }
   if ($("zdjecie").checked) p.set("zdjecie", "1");
   if ($("bez_skladu").checked) p.set("bez_skladu", "1");
@@ -375,11 +392,11 @@ document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
   const k = th.dataset.k;
   kier = (sort === k && kier === "asc") ? "desc" : "asc"; sort = k; strona = 1; laduj();
 });
-["q","skladnik"].forEach(id => $(id).addEventListener("input", () => odswiez(false)));
+["q","skladnik","cena_od","cena_do"].forEach(id => $(id).addEventListener("input", () => odswiez(false)));
 ["kategoria","siec","stan_oferty","zdjecie","bez_skladu","na_stronie"].forEach(id => $(id).addEventListener("change", () => odswiez(true)));
 $("poprz").onclick = () => { strona--; laduj(); };
 $("nast").onclick = () => { strona++; laduj(); };
-$("czysc").onclick = () => { ["q","skladnik"].forEach(i => $(i).value=""); ["kategoria","siec","stan_oferty"].forEach(i => $(i).value="");
+$("czysc").onclick = () => { ["q","skladnik","cena_od","cena_do"].forEach(i => $(i).value=""); ["kategoria","siec","stan_oferty"].forEach(i => $(i).value="");
   $("zdjecie").checked = false; $("bez_skladu").checked = false; strona = 1; laduj(); };
 $("csv").onclick = () => { window.location = "/api/csv?" + parametry(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("szuflada").classList.remove("otwarta"); });
