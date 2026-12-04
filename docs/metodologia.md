@@ -17,7 +17,7 @@ na potrzeby pracy licencjackiej.
 
 ### Stan dostępu do sklepów (2026-12-04)
 - Rossmann: karty dostępne; jedno zapytanie naraz z przerwą.
-- Sephora: karta produktu odpowiada HTTP 403 - nie pobrano.
+- Sephora: skrypt dostaje HTTP 403; w przeglądarce karta działa, ale bez EAN. Produktów nie zebrano.
 - Douglas: zapytania skryptu odrzucane (HTTP 400); w zwykłej przeglądarce karty działają
   (sposób: [pozyskiwanie.md](pozyskiwanie.md)), więc próbka jest ograniczona.
 - Zabezpieczeń nie obchodzimy (bez proxy, podszywania się, rozwiązywania CAPTCHA).

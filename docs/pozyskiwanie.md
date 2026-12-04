@@ -29,4 +29,7 @@ pobierającej w tle. Przy CAPTCHA lub blokadzie przerywamy.
 
 ## Sephora
 Karta produktu: HTTP 403 dla skryptu. Mapy strony (`/sitemap_index.xml`) są dostępne.
-Do sprawdzenia w przeglądarce.
+W zwykłej przeglądarce karta działa: cena i opis są w tekście strony, skład po rozwinięciu
+przycisku „Składniki” (składniki rozdzielone znakiem „•”). **EAN-u na karcie nie znaleziono**
+(sprawdzona jedna karta), więc łączenie z innymi źródłami wymagałoby dopasowania po marce, nazwie
+i pojemności. Produktów z Sephory jeszcze nie zbieraliśmy.
