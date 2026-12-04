@@ -76,7 +76,16 @@ def parsuj(strona, url):
         for s in (stan.get("productDetails", {}).get("data") or [])
         if s.get("type") == "CharacterComponents"
     )
+    opis = "
+".join(
+        tekst(s.get("html") or "")
+        for s in (stan.get("productDetails", {}).get("data") or [])
+        if s.get("type") == "Text"
+    )
+    zdjecia = p.get("pictures") or [{}]
     return {
+        "opis": opis,
+        "zdjecie": zdjecia[0].get("large") or "",
         "id_sklepu": str(p.get("id") or ""),
         "ean": [str(e) for e in (p.get("eanNumber") or [])],
         "marka": p.get("brand") or "",

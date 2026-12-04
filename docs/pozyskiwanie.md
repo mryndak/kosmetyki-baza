@@ -27,6 +27,8 @@ pobierającej w tle. Przy CAPTCHA lub blokadzie przerywamy.
    EAN jest brany z danych strony tylko przy jednoznacznym dopasowaniu nazwy; `zbuduj_baze.py` sprawdza
    sumę kontrolną. Pierwsza wersja (EAN „po opisie składu”) przypisywała kody polecanych produktów - nie wracać do niej.
 
+Pola `opis` (cechy i opis, podstawa pod „benefity”) i `zdjecie` (link, pliku nie pobieramy).
+
 ## Sephora
 Karta produktu: HTTP 403 dla skryptu. Mapy strony (`/sitemap_index.xml`) są dostępne.
 W zwykłej przeglądarce karta działa: cena i opis są w tekście strony, skład po rozwinięciu

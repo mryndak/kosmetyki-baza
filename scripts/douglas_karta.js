@@ -29,6 +29,9 @@
 
   const rec = {
     id: location.pathname.split('/').pop(), naglowek: h[0], nazwa: h[1], kategoria: h[2],
+    opis: q('product-detail-info__classifications') + '
+' + q('product-details-description'),
+    zdjecie: [...document.querySelectorAll('img')].map((i) => i.src).find((s) => /-0-global\.jpg/.test(s))?.split('?')[0] || '',
     poj: q('variant-name'), cena: q('discounted-price'), regularna: q('price-original'), ean, sklad,
   };
   const d = JSON.parse(localStorage.getItem('kbdata') || '{}');

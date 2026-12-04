@@ -25,7 +25,8 @@ SIECI = ("rossmann", "douglas", "sephora")
 SCHEMAT = """
 CREATE TABLE produkt (
   id INTEGER PRIMARY KEY, ean TEXT, obf_id TEXT, obf_link TEXT, marka TEXT, nazwa TEXT,
-  kategoria TEXT, pojemnosc TEXT, sklad_inci TEXT, zrodlo_skladu TEXT);
+  kategoria TEXT, pojemnosc TEXT, sklad_inci TEXT, zrodlo_skladu TEXT,
+  opis TEXT, zdjecie TEXT);
 CREATE TABLE produkt_ean (produkt_id INTEGER REFERENCES produkt(id), ean TEXT);
 CREATE TABLE oferta (
   produkt_id INTEGER REFERENCES produkt(id), siec TEXT, id_w_sklepie TEXT, cena REAL,
@@ -103,7 +104,8 @@ def dodaj_rossmann(b):
             continue
         pid = b.produkt(r["ean"], marka=r["marka"], nazwa=r["nazwa"], kategoria=r["kategoria"],
                         pojemnosc=r["pojemnosc"], sklad_inci=r["sklad"],
-                        zrodlo_skladu="rossmann" if r["sklad"] else "")
+                        zrodlo_skladu="rossmann" if r["sklad"] else "",
+                        opis=r.get("opis", ""), zdjecie=r.get("zdjecie", ""))
         b.sklad(pid, r["sklad"])
         b.oferta(pid, "rossmann", "sklep", r["id_sklepu"], r["cena"], r["cena_przed_obnizka"],
                  r["dostepnosc"], r["link"], r["data_pobrania"])
@@ -114,6 +116,17 @@ def cena(tekst):
 92,00 zł' -> ostatnia kwota."""
     kwoty = re.findall(r"(\d[\d  ]*,\d\d)\s*zł(?!\s*/)", tekst or "")
     return float(re.sub(r"\s", "", kwoty[-1]).replace(",", ".")) if kwoty else None
+
+
+def czysty_sklad(s):
+    """Usuwa kody, nagłówki i dopiski producenta; opis marketingowy zamiast składu -> pusto."""
+    s = re.sub(r"</?p>", "", s or "")
+    s = re.split(r"(?i)\.?\s*(lista składników|listy składników|uwaga:|wyłącznie do celów|\*wyłącznie|wymienione składniki)", s)[0]
+    s = re.sub(r"(?i)^[#\w. ]{0,20}?-?\s*(składniki/)?ingredients?\s*(\(inci\))?\s*:[\s.]*", "", s.strip())
+    s = re.sub(r"^(#\d+|\d{5,7} \w{1,3} -)\s*", "", s).replace(" • ", ", ").replace(" [] ", ", ")
+    if s.count(",") < 3 and s.count(". ") > 3:  # np. składniki rozdzielone kropkami
+        s = s.replace(". ", ", ")
+    return "" if re.search(r"(?i)(krem|skóry|skórę)", s) else s.strip()
 
 
 def dodaj_douglas_przegladarka(b):
@@ -131,14 +144,17 @@ def dodaj_douglas_przegladarka(b):
         r = json.loads(linia)
         if not r.get("naglowek"):  # karta się nie wczytała
             continue
-        r["sklad"] = r["sklad"] or reczne.get(r["id"], "")
+        if (r.get("kategoria") or "").startswith(("Woda ", "Perfumy", "Rozświetlacz")):  # poza zakresem
+            continue
+        r["sklad"] = czysty_sklad(r["sklad"]) or reczne.get(r["id"], "")
         ean = r.get("ean") or ""
         kategoria = r.get("kategoria") or ""
         marka = r["naglowek"].removesuffix(kategoria.upper()).strip()
         pid = b.produkt([ean] if ean_valid(ean) else [], marka=marka, nazwa=(r.get("nazwa") or "").strip(),
                         kategoria=kategoria, pojemnosc=r.get("poj") or "", sklad_inci=r["sklad"],
-                        zrodlo_skladu="douglas" if r["sklad"] else "")
-        b.sklad(pid, r["sklad"].replace(" • ", ", "))
+                        zrodlo_skladu="douglas" if r["sklad"] else "",
+                        opis=r.get("opis", ""), zdjecie=r.get("zdjecie", ""))
+        b.sklad(pid, r["sklad"])
         b.oferta(pid, "douglas", "sklep", r["id"], cena(r.get("cena")), cena(r.get("regularna")),
                  link=f"https://www.douglas.pl/pl/p/{r['id']}", data=r.get("data_pobrania", ""))
         numery.add(r["id"])
@@ -198,7 +214,8 @@ def dodaj_obf(b):
                 pid = b.produkt([kod], obf_id=kod, obf_link=link, marka=r.get("brands_en") or r.get("brands_tags") or "",
                                 nazwa=r.get("product_name") or "", kategoria=r.get("categories_en") or "",
                                 pojemnosc=r.get("quantity") or "", sklad_inci=sklad,
-                                zrodlo_skladu="obf" if sklad else "")
+                                zrodlo_skladu="obf" if sklad else "",
+                                zdjecie=r.get("image_url") or "")
                 b.sklad(pid, sklad)
             else:
                 b.db.execute("UPDATE produkt SET obf_id=?, obf_link=? WHERE id=? AND obf_id IS NULL", (kod, link, pid))
@@ -222,7 +239,7 @@ def widok_i_csv(b):
     b.db.execute(f"""CREATE VIEW zestawienie AS SELECT p.id, p.ean,
         (SELECT group_concat(e.ean, ' ') FROM produkt_ean e WHERE e.produkt_id=p.id) AS wszystkie_ean,
         p.obf_id, p.marka, p.nazwa, p.kategoria, p.pojemnosc, {', '.join(kolumny)},
-        p.zrodlo_skladu, p.sklad_inci, p.obf_link FROM produkt p""")
+        p.zrodlo_skladu, p.sklad_inci, p.opis, p.zdjecie, p.obf_link FROM produkt p""")
     cur = b.db.execute("SELECT * FROM zestawienie ORDER BY id")
     with open(OUT / "zestawienie.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
