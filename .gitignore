@@ -1,0 +1,9 @@
+# duże pliki pobrane z Open Beauty Facts - nie wrzucamy do repozytorium
+data/raw/*
+!data/raw/.gitkeep
+*.tsv
+obf_output/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
