@@ -19,6 +19,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -37,6 +38,7 @@ WYKLUCZ = re.compile(r"akcesoria|depilacja-twarzy/pesety|wklady-i-ostrza|gabki")
 
 
 def pobierz(url):
+    url = urllib.parse.quote(url, safe=":/?&=,%+-._~()!*';@")  # adresy z np. "º"
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
     with urllib.request.urlopen(req, timeout=60) as r:
         body = r.read()
