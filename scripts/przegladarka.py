@@ -110,6 +110,8 @@ def warunki(q):
 SELECT_LISTY = """
 SELECT p.id, p.ean, p.marka, p.nazwa, p.kategoria, p.pojemnosc, p.zdjecie, p.sklad_inci,
   (SELECT COUNT(*) FROM produkt_skladnik ps WHERE ps.produkt_id = p.id) AS skladniki,
+  (SELECT group_concat(nazwa, ', ') FROM (SELECT s.nazwa FROM produkt_skladnik ps JOIN skladnik s
+     ON s.id = ps.skladnik_id WHERE ps.produkt_id = p.id ORDER BY ps.pozycja)) AS lista_skladnikow,
   (CASE WHEN EXISTS(SELECT 1 FROM oferta o WHERE o.produkt_id=p.id AND o.siec='rossmann' AND o.zrodlo='sklep') THEN 'TAK'
         WHEN EXISTS(SELECT 1 FROM oferta o WHERE o.produkt_id=p.id AND o.siec='rossmann') THEN 'wg OBF'
         ELSE 'brak danych' END) AS rossmann,
@@ -248,6 +250,8 @@ STRONA = r"""<!DOCTYPE html>
  tr.wiersz:hover{background:#fbf7fb}
  td.num{text-align:right;white-space:nowrap}
  .nazwa{max-width:360px}
+ .skl-lista{max-width:460px;font-size:12px;color:#444;display:-webkit-box;-webkit-line-clamp:4;
+   -webkit-box-orient:vertical;overflow:hidden}
  .marka{font-weight:600}
  .szary{color:var(--szary);font-size:12px}
  .st{display:inline-block;padding:1px 6px;border-radius:9px;font-size:11px;color:#fff;white-space:nowrap}
@@ -295,7 +299,7 @@ STRONA = r"""<!DOCTYPE html>
 <table>
  <thead><tr>
   <th data-k="marka">Marka</th><th data-k="nazwa">Produkt</th><th data-k="kategoria">Kategoria</th>
-  <th data-k="pojemnosc">Poj.</th><th>Sieci (stan / cena)</th><th data-k="skladniki" class="num">Składniki</th>
+  <th data-k="pojemnosc">Poj.</th><th>Sieci (stan / cena)</th><th>Składniki (INCI)</th>
  </tr></thead>
  <tbody id="cialo"></tbody>
 </table>
@@ -344,7 +348,7 @@ async function laduj(){
       <td class="sieci">
         ${["rossmann","douglas","sephora"].map(s => `<div>${s}: ${stanSpan(p[s])} ${cena(p["cena_"+s])}</div>`).join("")}
       </td>
-      <td class="num">${p.skladniki || '<span class="szary">0</span>'}</td>
+      <td class="skl-lista" title="${esc(p.lista_skladnikow)}">${esc(p.lista_skladnikow) || '<span class="szary">brak składu</span>'}</td>
     </tr>`).join("");
   cialo.querySelectorAll("tr.wiersz").forEach(tr => tr.onclick = () => pokaz(tr.dataset.id));
 }
