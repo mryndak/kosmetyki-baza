@@ -8,6 +8,7 @@ scripts/obf_kosmetyki.py    zrzut Open Beauty Facts -> CSV
 scripts/rossmann_pobierz.py pielęgnacja z Rossmann.pl -> data/sklepy/rossmann.jsonl
 scripts/douglas_*.js, douglas_z_sesji.py   odczyt kart Douglas w przeglądarce
 scripts/zbuduj_baze.py      łączy wszystko w data/baza/ (SQLite + CSV)
+scripts/przegladarka.py     przeglądarka bazy w przeglądarce www (lokalny serwer na 127.0.0.1)
 data/obf/                   zrzut OBF z 2026-12-04 (.csv.gz) i produkty z Polski (CSV)
 data/douglas/               ręcznie zebrane dane z Douglas.pl
 data/sklepy/, data/baza/    dane ze sklepów i połączona baza - tylko lokalnie, poza gitem
@@ -20,6 +21,7 @@ Wymagany Python 3.8+, bez zewnętrznych bibliotek.
 ```
 python scripts/rossmann_pobierz.py   # kilka godzin; po przerwaniu uruchom ponownie
 python scripts/zbuduj_baze.py        # odtwarza bazę od zera
+python scripts/przegladarka.py       # przeglądarka: wyszukiwanie, filtry, karta produktu, eksport CSV (http://127.0.0.1:8000/)
 python scripts/obf_kosmetyki.py --input data/obf/openbeautyfacts_2026-12-04.csv.gz --outdir data/obf --all-poland --no-brands
 ```
 
