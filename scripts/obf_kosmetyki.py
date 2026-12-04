@@ -22,6 +22,7 @@ Przykłady:
 import argparse
 import csv
 import datetime
+import gzip
 import os
 import re
 import sys
@@ -166,7 +167,8 @@ def main():
     products, long_rows = [], []
     seen = set()
     total = 0
-    with open(src, "r", encoding="utf-8", errors="replace", newline="") as f:
+    opener = gzip.open if src.endswith(".gz") else open
+    with opener(src, "rt", encoding="utf-8", errors="replace", newline="") as f:
         # eksport OBF to TSV (rozszerzenie .csv jest mylące); bez cudzysłowów
         reader = csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
         cols = reader.fieldnames or []

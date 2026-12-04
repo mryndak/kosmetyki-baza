@@ -11,6 +11,16 @@ na potrzeby pracy licencjackiej.
    Stan na 2026-12-04. Za skład odpowiada producent; składy się zmieniają.
 3. **CosIng** (baza Komisji Europejskiej) – do uzupełnienia funkcji składników (kolumna `funkcja_cosing`).
 
+4. **Rossmann.pl** - karty produktów pobrane skryptem (`scripts/rossmann_pobierz.py`), 2026-12-04:
+   EAN, marka, nazwa, kategoria, cena, skład. Zakres: pielęgnacja twarzy, ciała, dłoni, stóp i włosów
+   (bez perfum, makijażu, akcesoriów, koloryzacji i stylizacji, higieny jamy ustnej i intymnej, dezodorantów męskich).
+
+### Stan dostępu do sklepów (2026-12-04)
+- Rossmann: karty dostępne; jedno zapytanie naraz z przerwą.
+- Sephora: karta produktu odpowiada HTTP 403 - nie pobrano.
+- Douglas: wszystkie zapytania skryptu odrzucane (HTTP 400) - tylko dane ręczne.
+- Zabezpieczeń nie obchodzimy (bez proxy, podszywania się, rozwiązywania CAPTCHA).
+
 ## Zasady
 - Przy każdym produkcie zapisujemy link do źródła i datę pobrania.
 - Klucz produktu: kod EAN (jeśli jest); dla danych z Douglasa tymczasowo numer artykułu Douglas.
@@ -19,12 +29,15 @@ na potrzeby pracy licencjackiej.
 
 ## Ograniczenia i kwestie prawne
 - Próba nie jest losowa; metodę doboru opisujemy w pracy.
-- Regulamin Douglas.pl może ograniczać masowe pobieranie danych – nie scrapujemy sklepu automatycznie,
-  robots.txt blokuje adresy z parametrami. Uzgodnić z promotorem.
+- Regulaminy sklepów mogą ograniczać masowe pobieranie danych. Autor zdecydował o pobieraniu do celów
+  badawczych; uzgodnić z promotorem. Danych ze sklepów nie publikujemy w publicznym repozytorium.
+- Łączenie źródeł tylko po EAN; dane Douglasa nie mają EAN, więc nie są połączone z innymi.
+- Składy z OBF bywają odczytane automatycznie z opakowań i zawierają śmieci.
 - Dane Open Beauty Facts tworzy społeczność – możliwe błędy i nieaktualne składy.
 
 ## Do zrobienia
-- [ ] Uruchomić `scripts/obf_kosmetyki.py` i sprawdzić pokrycie produktów Douglas/Polska.
+- [x] Pobrać OBF i sprawdzić pokrycie (81 745 produktów, z Polski 981, w tym 273 ze składem).
+- [ ] Uzupełnić Sephorę i Douglasa (przeglądarka, ręcznie).
 - [ ] Ujednolicić nazwy składników (słownik synonimów, np. Parfum / Parfum (Fragrance)).
 - [ ] Uzupełnić funkcje składników z CosIng.
 - [ ] Połączyć dane z Douglasa i OBF po EAN.

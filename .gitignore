@@ -7,3 +7,7 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# dane ze sklepów i połączona baza - tylko lokalnie (repo jest publiczne)
+data/sklepy/
+data/baza/

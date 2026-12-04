@@ -4,30 +4,42 @@ Baza składów kosmetyków (INCI) z kodami EAN – projekt na potrzeby pracy lic
 
 ## Struktura
 ```
-scripts/obf_kosmetyki.py   pobiera i przetwarza eksport Open Beauty Facts -> CSV
-data/douglas/              ręcznie zebrane dane z Douglas.pl (stan 2026-12-04)
-data/obf/                  wyniki skryptu (produkty.csv, skladniki.csv, indeks_skladnikow.csv)
-data/raw/                  pobrany surowy eksport (poza gitem)
-docs/metodologia.md        źródła, zasady, ograniczenia, lista zadań
+scripts/obf_kosmetyki.py    zrzut Open Beauty Facts -> CSV
+scripts/rossmann_pobierz.py pielęgnacja z Rossmann.pl -> data/sklepy/rossmann.jsonl
+scripts/zbuduj_baze.py      łączy wszystko w data/baza/ (SQLite + CSV)
+data/obf/                   zrzut OBF z 2026-12-04 (.csv.gz) i produkty z Polski (CSV)
+data/douglas/               ręcznie zebrane dane z Douglas.pl
+data/sklepy/, data/baza/    dane ze sklepów i połączona baza - tylko lokalnie, poza gitem
+docs/metodologia.md         źródła, zasady, ograniczenia, lista zadań
 ```
 
 ## Szybki start
 Wymagany Python 3.8+, bez zewnętrznych bibliotek.
 ```
-python scripts/obf_kosmetyki.py --outdir data/obf
-python scripts/obf_kosmetyki.py --outdir data/obf --all-poland     # wszystkie produkty z Polski
-python scripts/obf_kosmetyki.py --outdir data/obf --brands "Douglas Collection,Lancôme"
-python scripts/obf_kosmetyki.py --input data/raw/dump.tsv --outdir data/obf
+python scripts/rossmann_pobierz.py   # kilka godzin; po przerwaniu uruchom ponownie
+python scripts/zbuduj_baze.py        # odtwarza bazę od zera
+python scripts/obf_kosmetyki.py --input data/obf/openbeautyfacts_2026-12-04.csv.gz --outdir data/obf --all-poland --no-brands
 ```
-Pliki CSV: separator `;`, UTF-8 z BOM (poprawnie otwierają się w polskim Excelu). W Excelu importuj
-przez „Dane → Z tekstu/CSV” i ustaw kolumnę `ean` jako tekst.
 
-## Pliki danych
-| Plik | Zawartość |
-|---|---|
-| `produkty*.csv` | produkt: EAN, marka, nazwa, skład INCI, link, data |
-| `skladniki*.csv` | składnik na wiersz (format długi) z pozycją w składzie |
-| `indeks_skladnikow*.csv` | liczba produktów zawierających dany składnik |
-| `data/douglas/katalog_douglas.csv` | lista produktów z Douglasa z cenami; część bez pobranego składu |
+## Baza (data/baza/)
+`zestawienie.csv` (oraz widok `zestawienie` w `kosmetyki.sqlite`): EAN, ID z OBF, marka, nazwa,
+kategoria, skład INCI i jego źródło, a dla każdej sieci (rossmann, douglas, sephora) status, cena i link.
+
+Status sieci: `TAK` - widzieliśmy produkt w sklepie; `wg OBF` - sieć podana przez użytkowników OBF;
+`brak danych` - nie potwierdzono (**to nie znaczy, że sieć go nie sprzedaje**).
+
+ID z OBF to kod produktu (kolumna `code`), pod którym OBF go przechowuje.
+
+Tabele: `produkt`, `produkt_ean`, `oferta`, `skladnik`, `produkt_skladnik`. Przykład:
+```sql
+SELECT z.marka, z.nazwa, z.cena_rossmann FROM zestawienie z
+JOIN produkt_skladnik ps ON ps.produkt_id = z.id
+JOIN skladnik s ON s.id = ps.skladnik_id
+WHERE s.nazwa = 'NIACINAMIDE';
+```
+
+Pliki CSV: separator `;`, UTF-8 z BOM. W Excelu ustaw kolumny z EAN jako tekst.
+
+Dane Open Beauty Facts: © społeczność Open Beauty Facts, licencja ODbL (openbeautyfacts.org).
 
 Szczegóły i ograniczenia: [docs/metodologia.md](docs/metodologia.md).
