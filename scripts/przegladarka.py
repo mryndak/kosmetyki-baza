@@ -44,7 +44,11 @@ KOLUMNY_CSV = ["ean", "marka", "nazwa", "kategoria", "pojemnosc", "rossmann", "c
 
 def polacz(sciezka):
     if not pathlib.Path(sciezka).exists():
-        sys.exit(f"Brak bazy: {sciezka}\nNajpierw uruchom: python scripts/zbuduj_baze.py")
+        sys.exit(f"Brak bazy: {sciezka}\n"
+                 "Baza jest tylko lokalna (poza gitem). Jeśli uruchamiasz z worktree, podaj ścieżkę do bazy "
+                 "z głównego checkoutu:\n  python scripts/przegladarka.py --baza "
+                 "C:/Users/konta/Projects/kosmetyki-baza/data/baza/kosmetyki.sqlite\n"
+                 "Jeśli bazy nie ma wcale, uruchom najpierw: python scripts/zbuduj_baze.py")
     db = sqlite3.connect(f"file:{sciezka}?mode=ro", uri=True, check_same_thread=False)
     db.row_factory = sqlite3.Row
     return db
